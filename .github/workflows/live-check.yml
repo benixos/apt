@@ -1,0 +1,31 @@
+# Daily: check each published suite the way a client sees it, and fail (which notifies the
+# owners) when an index has fewer than 14 days of validity left. Does nothing until a
+# public key for the suite has been committed under keys/.
+name: live-check
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [stable, beta]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the published suite and its remaining validity
+        run: |
+          set -eu
+          key="keys/benixos-${{ matrix.suite }}.pgp"
+          if [ ! -f "$key" ]; then echo "no public key for ${{ matrix.suite }} yet; nothing to check"; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq gpgv curl
+          bash tools/check-live.sh --base https://apt.benixos.com --suite "${{ matrix.suite }}" --keyring "$key" --min-days 14

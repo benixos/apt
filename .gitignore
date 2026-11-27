@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Never commit key material or a built tree.
+*.key
+*.asc
+*.gpg
+secret*
+/tree/
+/dists/
+/pool/
