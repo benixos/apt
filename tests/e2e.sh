@@ -116,6 +116,31 @@ must_fail "apt refuses an expired suite (Valid-Until in the past)" apt_update ex
 grep -qi 'expired' "$W/out" && ok "... and says it is expired (refused for the right reason)" || bad "expired refusal did not mention expiry"
 must_fail "verify rejects an expired suite" python3 "$T/verify_tree.py" --root "$W/serve/expired" --suite stable --keyring "$W/stable.pgp"
 
+# --- rotation overlap and the standby key: apt accepts a suite if ANY signature is by a trusted key
+FPR_SB="$(mkkey standby)"; gpg --export "$FPR_SB" > "$W/standby.pgp"
+cat "$W/stable.pgp" "$W/standby.pgp" > "$W/stable-pair.pgp"
+variant dual
+rm -f "$W"/serve/dual/dists/stable/InRelease "$W"/serve/dual/dists/stable/Release.gpg
+"$T/sign-release.sh" --suite stable --root "$W/serve/dual" --key "$FPR_S" --key "$FPR_SB" --homedir "$GNUPGHOME" --batch >/dev/null 2>&1
+must      "apt accepts a suite signed by two keys when the active key is trusted" apt_update dual stable "$W/stable.pgp"
+must      "apt accepts the same suite when only the standby key is trusted"       apt_update dual stable "$W/standby.pgp"
+must_fail "apt refuses it when neither signing key is trusted"                    apt_update dual stable "$W/beta.pgp"
+must_fail "sign-release refuses three keys" "$T/sign-release.sh" --suite stable --root "$W/serve/dual" --key "$FPR_S" --key "$FPR_SB" --key "$FPR_B" --homedir "$GNUPGHOME" --batch
+variant standby-only
+rm -f "$W"/serve/standby-only/dists/stable/InRelease "$W"/serve/standby-only/dists/stable/Release.gpg
+"$T/sign-release.sh" --suite stable --root "$W/serve/standby-only" --key "$FPR_SB" --homedir "$GNUPGHOME" --batch >/dev/null 2>&1
+must_fail "apt refuses a standby-signed suite when only the active key is trusted"   apt_update standby-only stable "$W/stable.pgp"
+must      "apt accepts a standby-signed suite when the key file holds both keys"      apt_update standby-only stable "$W/stable-pair.pgp"
+must_fail "apt still refuses the beta key on stable with the standby in the keyring" apt_update wrongkey stable "$W/stable-pair.pgp"
+
+# apt only WARNS when a suite's Release names a different suite (observed on apt 3.2.1). The
+# protection is that each suite's source trusts only that suite's key. This test documents
+# the behaviour so a change in apt is noticed.
+mkdir -p "$W/serve/mismatch/dists"; cp -a "$TREE/pool" "$W/serve/mismatch/pool"; cp -a "$TREE/dists/stable" "$W/serve/mismatch/dists/beta"
+must "apt only warns when a stable index is served as beta (documented behaviour)" apt_update mismatch beta "$W/stable.pgp"
+grep -q 'Conflicting distribution' "$W/out" && ok "... and prints a 'Conflicting distribution' warning" || bad "no Conflicting distribution warning"
+must_fail "the beta source, which trusts only the beta key, refuses that index" apt_update mismatch beta "$W/beta.pgp"
+
 # --- the verifier itself catches damage
 cp -a "$TREE" "$W/damaged"; printf 'x' >> "$W/damaged/dists/stable/main/binary-amd64/Packages"
 must_fail "verify catches a modified Packages file" python3 "$T/verify_tree.py" --root "$W/damaged" --suite stable --keyring "$W/stable.pgp"
@@ -138,6 +163,37 @@ dpkg-deb --fsys-tarfile "$KD" | tar -xO ./etc/apt/sources.list.d/benixos-stable.
 gpg --batch --pinentry-mode loopback --passphrase '' --export-secret-keys "$FPR_S" > "$W/secret.pgp" 2>/dev/null
 must_fail "keyring builder refuses a file containing a secret key" "$T/build-keyring-deb.sh" --stable-key "$W/secret.pgp" --beta-key "$W/beta.pgp" --version 2 --out "$W/kr2"
 must "the keyring package is itself promotable" "$T/promote.sh" --suite stable --root "$TREE" --confirm "$C" "$KD"
+
+# --- key quality: check-key and the keyring builder refuse unfit keys
+gk() { gpg --batch --pinentry-mode loopback --passphrase '' "${@:2}" >/dev/null 2>&1; gpg --with-colons --list-keys "$1" | awk -F: '/^fpr/{print $10; exit}'; }
+FPR_EXP="$(gk "BenixOS TEST expired" --faked-system-time 20200101T120000 --quick-generate-key "BenixOS TEST expired" ed25519 sign 30d)"
+FPR_CERT="$(gk "BenixOS TEST certonly" --quick-generate-key "BenixOS TEST certonly" ed25519 cert 2y)"
+FPR_RSA="$(gk "BenixOS TEST rsa" --quick-generate-key "BenixOS TEST rsa" rsa3072 sign 2y)"
+FPR_NEV="$(gk "BenixOS TEST never" --quick-generate-key "BenixOS TEST never" ed25519 sign never)"
+FPR_SHORT="$(gk "BenixOS TEST short" --quick-generate-key "BenixOS TEST short" ed25519 sign 30d)"
+for n in EXP CERT RSA NEV SHORT; do v="FPR_$n"; gpg --export "${!v}" > "$W/k-$n.pgp"; done
+must      "check-key accepts the active key"                  "$T/check-key.sh" "$W/stable.pgp"
+must      "check-key accepts an active key plus a standby"    "$T/check-key.sh" "$W/stable-pair.pgp"
+must_fail "check-key refuses an expired key"                  "$T/check-key.sh" "$W/k-EXP.pgp"
+must_fail "check-key refuses a certify-only key (cannot sign)" "$T/check-key.sh" "$W/k-CERT.pgp"
+must_fail "check-key refuses an RSA key"                      "$T/check-key.sh" "$W/k-RSA.pgp"
+must_fail "check-key refuses a key with no expiry"            "$T/check-key.sh" "$W/k-NEV.pgp"
+must_fail "check-key refuses a key expiring inside --min-days" "$T/check-key.sh" --min-days 60 "$W/k-SHORT.pgp"
+must      "check-key accepts the same key with a smaller --min-days" "$T/check-key.sh" --min-days 10 "$W/k-SHORT.pgp"
+cat "$W/stable-pair.pgp" "$W/beta.pgp" > "$W/three.pgp"
+must_fail "check-key refuses a file holding three keys"       "$T/check-key.sh" "$W/three.pgp"
+must_fail "keyring builder refuses an expired key"            "$T/build-keyring-deb.sh" --stable-key "$W/k-EXP.pgp" --version 3 --out "$W/kr3"
+must_fail "keyring builder refuses the same key in both suites" "$T/build-keyring-deb.sh" --stable-key "$W/stable-pair.pgp" --beta-key "$W/stable.pgp" --version 3 --out "$W/kr3"
+must      "keyring builder accepts a stable-only keyring"     "$T/build-keyring-deb.sh" --stable-key "$W/stable.pgp" --version 4 --out "$W/kr4"
+dpkg-deb -c "$W/kr4/benixos-archive-keyring_4_all.deb" | grep -q beta && bad "stable-only keyring still mentions beta" || ok "stable-only keyring has no beta key or source"
+must      "keyring builder accepts an active key plus a standby" "$T/build-keyring-deb.sh" --stable-key "$W/stable-pair.pgp" --beta-key "$W/beta.pgp" --version 5 --out "$W/kr5"
+
+# --- live check also watches the KEY expiry (users hold a static copy of the key)
+variant shortkey
+rm -f "$W"/serve/shortkey/dists/stable/InRelease "$W"/serve/shortkey/dists/stable/Release.gpg
+"$T/sign-release.sh" --suite stable --root "$W/serve/shortkey" --key "$FPR_SHORT" --homedir "$GNUPGHOME" --batch >/dev/null 2>&1
+must_fail "check-live fails when the key expires inside --min-key-days" "$T/check-live.sh" --base http://127.0.0.1:8089/shortkey --suite stable --keyring "$W/k-SHORT.pgp" --min-days 14 --min-key-days 90
+must      "check-live passes when the key has enough life left"         "$T/check-live.sh" --base http://127.0.0.1:8089/shortkey --suite stable --keyring "$W/k-SHORT.pgp" --min-days 14 --min-key-days 10
 
 # --- hygiene
 mkdir -p "$W/dirty"; printf 'host %s.%s.1.5\n' 192 168 > "$W/dirty/a.txt"   # built at run time so this file does not match itself

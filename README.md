@@ -20,15 +20,16 @@ Tooling, documentation and tests. The package files and the signed index are not
 
 | Rule | Why |
 |---|---|
-| Two suites, `stable` and `beta`. `beta` is installed disabled. | A user opts in to the less tested one. |
-| Each suite has its own signing key. A suite's sources entry names only that key. | A key for one suite cannot vouch for the other. |
+| Two suites, `stable` and `beta`. `beta` is installed disabled, and is not opened until it has its own signing token. | A user opts in to the less tested one. |
+| Each suite has its own signing key. A suite's sources entry names only that suite's key file. | `apt` only warns when an index names the wrong suite, so the key is what stops one suite being accepted as the other. |
+| A suite's key file also holds a cold standby key. | A lost token is replaced without every user having to re-trust by hand. |
 | Signing keys live on hardware tokens. Automated builds never hold them. | Whoever holds the key effectively has root on every machine that installs from it. |
 | Every index has a `Valid-Until`: 60 days for `stable`, 30 for `beta`. | A frozen or stale mirror is refused, not trusted. |
 | A published version is immutable. The same file name with different content is refused. | Nothing is replaced behind a user's back. |
 | Only packages named `benixos-*`, for `amd64` or `all`, can be promoted. | Keeps the repository to what it is for. |
 | A package reaches the public tree only by an explicit, confirmed promotion. | Nothing is published by accident. |
 
-The tests check these rules, not just the happy path: a tampered index, an edited `InRelease`, an unsigned suite, a wrong key, a key for the other suite and an expired index are each refused by `apt` itself.
+The tests check these rules, not just the happy path: a tampered index, an edited `InRelease`, an unsigned suite, a wrong key, a key for the other suite and an expired index are each refused by `apt` itself. Key rules are tested too: an expired, RSA, non-signing or never-expiring key is refused, a standby key is accepted, and a suite signed by two keys is accepted by either.
 
 ## Scope
 

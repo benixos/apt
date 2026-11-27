@@ -27,5 +27,5 @@ jobs:
           set -eu
           key="keys/benixos-${{ matrix.suite }}.pgp"
           if [ ! -f "$key" ]; then echo "no public key for ${{ matrix.suite }} yet; nothing to check"; exit 0; fi
-          sudo apt-get update -qq && sudo apt-get install -y -qq gpgv curl
+          sudo apt-get update -qq && sudo apt-get install -y -qq gpgv gnupg curl
           bash tools/check-live.sh --base https://apt.benixos.com --suite "${{ matrix.suite }}" --keyring "$key" --min-days 14

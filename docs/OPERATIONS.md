@@ -6,9 +6,16 @@ You need: Docker, `git`, the hardware token with the suite's key, and a clone of
 
 ## One-time setup
 
-1. Create the keys (see [KEY-CEREMONY.md](KEY-CEREMONY.md)). Commit the two **public** keys to `keys/`.
-2. Build and promote `benixos-archive-keyring` first (below), so users can install the keys as a package.
-3. Publish the fingerprints in the README and as a signed git tag, then on the site. Two independent places, so a user can compare them.
+1. Create the `stable` key on the first token and, separately, a cold standby `stable` key on the second token ([KEY-CEREMONY.md](KEY-CEREMONY.md)). Put both public keys in one file, `keys/benixos-stable.pgp` (`cat active.pgp standby.pgp`), and run `tools/check-key.sh keys/benixos-stable.pgp`.
+2. The `beta` suite is **not opened** until its own token and key exist. Until then publish only `stable`.
+3. Build the keyring package and promote it first, so users can install the keys as a package:
+
+   ```sh
+   tools/build-keyring-deb.sh --stable-key keys/benixos-stable.pgp --version 1 --out "$DEBS"
+   # later, when the beta key exists: add --beta-key keys/benixos-beta.pgp
+   ```
+4. Publish the fingerprints in at least two **independent** places: this repository's README, and a place controlled elsewhere (a DNS TXT record, or a public key server). The repository, its tags and the site count as one place.
+5. Do not announce the repository until the standby key has shipped in the keyring.
 
 ## A release
 
@@ -30,8 +37,9 @@ docker run --rm -v "$PWD":/src:ro -v "$TREE":/tree -v "$DEBS":/debs:ro benixos-a
 docker run --rm -v "$PWD":/src:ro -v "$TREE":/tree benixos-apt-tools \
   /src/tools/build-tree.sh --suite stable --root /tree
 
-# 3. Sign, on the machine with the token. gpg asks for the PIN.
+# 3. Sign, on the machine with the token. gpg asks for the PIN and a touch for each signature.
 tools/sign-release.sh --suite stable --root "$TREE" --key <FULL-FINGERPRINT>
+#    During a key rotation, sign with both keys: --key <OLD> --key <NEW>
 
 # 4. Verify, including both signatures, against the committed public key.
 docker run --rm -v "$PWD":/src:ro -v "$TREE":/tree benixos-apt-tools \
@@ -44,7 +52,7 @@ tools/publish-pages.sh --tree "$TREE" --push
 
 ## Keeping a suite alive
 
-Every index expires. Re-sign before it does: repeat steps 2 to 5 with no new packages. The scheduled workflow `live-check` fails when a published suite has fewer than 14 days left, which sends a notification. Treat that as a deadline.
+Every index expires. Re-sign before it does: repeat steps 2 to 5 with no new packages. The scheduled workflow `live-check` fails when a published suite has fewer than 14 days left, or when a signing key has fewer than 90 days left, which sends a notification. Treat both as deadlines. A key expiry is extended in a **keyring package update**, shipped before the date.
 
 ## If something is wrong
 
