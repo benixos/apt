@@ -2,7 +2,7 @@
 
 Debian packages for BenixOS on Ubuntu 26.04 LTS (amd64), to be served at <https://apt.benixos.com>.
 
-> **Status: not yet populated.** The signing keys and the first packages do not exist yet, so there is nothing to install. Do not add this repository to a machine until the key fingerprints are published here and on the site.
+> **Status: not yet populated.** The first `stable` signing key exists (see [keys/README.md](keys/README.md)), but there is no standby key and no packages yet, so there is nothing to install. Do not add this repository to a machine until the fingerprints are published here and in a second independent place, and the standby key has shipped.
 
 ## What this repository holds
 
@@ -37,7 +37,7 @@ Some packages published here will be built from source that is not yet public, s
 
 ## Install
 
-Not available yet. This section will carry the exact steps and the key fingerprints once the keys exist.
+Not available yet. This section will carry the exact steps once the standby key has shipped. The first `stable` key's fingerprint is in [keys/README.md](keys/README.md); do not trust it from this repository alone until it is also published in a second independent place.
 
 ## Build and test
 

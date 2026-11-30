@@ -1,6 +1,6 @@
 # Signing keys: procedure
 
-> **Status: reviewed once, not yet performed.** A security review shaped this procedure. The command spellings come from tool documentation and have **not** been run against a real device: do a dry run on a spare or reset token first, and correct this page afterwards. No keys exist yet.
+> **Status: performed once (2026-11-30, Ubuntu 26.04, YubiKey 5 NFC firmware 5.8.0) for the first `stable` key.** The steps below were run on that device and corrected from what happened; see "Notes from the first run". The standby and `beta` keys are not yet generated.
 
 ## Why this matters
 
@@ -91,6 +91,16 @@ Export as **binary** `.pgp`. The repository ignores `*.asc` and `*.gpg`, so an a
 Test before trusting it: run `tools/sign-release.sh --key <FINGERPRINT>` on a scratch tree. It should ask for the PIN and a touch for each signature. Then run `tools/verify_tree.py --keyring keys/benixos-stable.pgp` on the result.
 
 Attestation (`ykman openpgp keys attest`) is optional. Its certificate carries the device serial number, so keep it private.
+
+## Notes from the first run (Linux)
+
+- **Packages:** `sudo apt install scdaemon pcscd yubikey-manager`. Use `pinentry-gnome3` where the macOS steps name `pinentry-mac`. `disable-ccid` and `pcsc-shared` in `scdaemon.conf` are correct on Linux too (they make `scdaemon` use `pcscd`, as `ykman` does).
+- **If `ykman openpgp info` says `Failed to connect to YubiKey` but `ykman info` works:** `pcscd` runs as its own user and cannot open the USB device. Check `ls -l /dev/bus/usb/<bus>/<dev>`; the package's udev rule sets group `pcscd`, but only if the group existed when `udevd` loaded its rules (it logs `Failed to resolve group 'pcscd'`). `sudo systemctl restart systemd-udevd` then re-plug the token fixes it for good; for one sitting, `sudo chgrp pcscd` and `chmod 660` on the current device node, then `sudo systemctl restart pcscd`. The node changes when the token re-enumerates (for example after `ykman config usb`).
+- **Order:** enabling OpenPGP over USB re-enumerates the token, so do it before anything else.
+- **The key's user ID** was `BenixOS archive key`. Use the suite's name (`BenixOS stable archive key`) in the real-name prompt, so the `beta` and standby keys can be told apart.
+- **Touch:** with `set-touch sig fixed`, every signature needs a touch within a few seconds; gpg prints no message and fails with `signing failed: Timeout`. Watch the token's LED. `set-touch` prompts for the admin PIN and refuses PINs shorter than 8 characters; it cannot be re-run on a `fixed` slot.
+- **Subkeys:** generating on the card also creates encryption and authentication subkeys. Delete them from the keyring (`key 1`, `delkey`, twice) before exporting; the export then holds only the signing primary.
+- **Revocation certificate:** generate it into RAM (`umask 077`, output under `/dev/shm`), encrypt it with a strong passphrase (`gpg --symmetric --cipher-algo AES256 --armor`), keep the encrypted text in at least two places that fail independently (a backed-up password manager and paper in a safe), test one restore, then `shred -u` the RAM copies and remove `~/.gnupg/openpgp-revocs.d/*.rev`. The certificate can only revoke, so an encrypted copy is acceptable where this page earlier asked for offline media; note that apt does not check revocation at all (see Rotation).
 
 ## Publishing the fingerprints
 
