@@ -37,6 +37,10 @@ docker run --rm -v "$PWD":/src:ro -v "$TREE":/tree -v "$DEBS":/debs:ro benixos-a
 docker run --rm -v "$PWD":/src:ro -v "$TREE":/tree benixos-apt-tools \
   /src/tools/build-tree.sh --suite stable --root /tree
 
+#    The container runs as root, so give the tree back to yourself before signing:
+docker run --rm -v "$TREE":/tree --entrypoint chown benixos-apt-tools -R "$(id -u):$(id -g)" /tree
+#    Sign from a shell with a normal umask (022): a restrictive umask makes the signed files unreadable once published.
+
 # 3. Sign, on the machine with the token. gpg asks for the PIN and a touch for each signature.
 tools/sign-release.sh --suite stable --root "$TREE" --key <FULL-FINGERPRINT>
 #    During a key rotation, sign with both keys: --key <OLD> --key <NEW>
