@@ -4,6 +4,8 @@ All notable changes to this repository. The packages themselves carry their own 
 
 ## Unreleased
 
+- Site page lists both published packages and says plainly that benixos-node needs private images and is built from source that is not yet public.
+
 - Site page now states the first key and package (early, not announced) instead of "not yet populated".
 
 - Initial tooling: promote, build the index, sign, verify, publish to Pages, live check, keyring package builder, hygiene gate.
