@@ -13,10 +13,15 @@
 <body>
 <h1>BenixOS packages</h1>
 <p>Debian packages for BenixOS on Ubuntu 26.04 LTS (amd64).</p>
-<p class="status"><strong>Early, not announced.</strong> The first signing key exists and the first package, <code>benixos-archive-keyring</code>, is published. The repository is for the project's own machines for now. Do not add it to a machine you do not control until the fingerprint below is also published in a second, independent place and a standby key exists.</p>
+<p class="status"><strong>Early, not announced.</strong> The first signing key exists and two packages are published. The repository is for the project's own machines for now. Do not add it to a machine you do not control until the fingerprint below is also published in a second, independent place and a standby key exists.</p>
 <h2>Signing key (stable)</h2>
 <p>Fingerprint: <code>E9B9 1D04 1B98 CA1D 8BCD A5CF A89D A8D9 0D59 D85F</code><br>
 Ed25519, expires 2028-11-29. The key is at <a href="/keys/benixos-stable.pgp">/keys/benixos-stable.pgp</a>. Check it with <code>gpg --show-keys --with-fingerprint benixos-stable.pgp</code> before you trust it.</p>
+<h2>Packages (stable, amd64)</h2>
+<ul>
+<li><code>benixos-archive-keyring</code> 1.0.0: this repository's signing key and its apt source entry.</li>
+<li><code>benixos-node</code> 0.2.0-1: the BenixOS one-node bundle (the Venue registry and executor as containers). It installs <strong>disabled</strong>, and it needs images that are <strong>currently private</strong>, so it cannot run on a machine without a registry login. It is built from source that is not yet public.</li>
+</ul>
 <p>The source, tooling and tests for this repository are at <a href="https://github.com/benixos/apt">github.com/benixos/apt</a>.</p>
 <p><small>Parts of this site were written with AI tools. A person reviews what is published.</small></p>
 </body>
