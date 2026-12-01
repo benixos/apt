@@ -1,0 +1,35 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Mon, 30 Nov 2026 18:46:05 +0000
+Valid-Until: Fri, 29 Jan 2027 18:46:05 UTC
+Description: BenixOS packages for Ubuntu 26.04 (stable)
+Label: BenixOS
+Origin: BenixOS
+Suite: stable
+MD5Sum:
+ 6732b867b2877704ee89e8e50ce3035c             1918 main/binary-amd64/Packages
+ 06a27f90a3840bc5408035a6d4b77552             1035 main/binary-amd64/Packages.gz
+ 6485d10937bfa55ad28cf113df8cd2cf             1124 main/binary-amd64/Packages.xz
+SHA1:
+ 1b6c0aadd0fa23af5542cccf1559a98f6ad57743             1918 main/binary-amd64/Packages
+ 3f8bfd9e5015b7822852c95845bc698dacd58bf0             1035 main/binary-amd64/Packages.gz
+ a976942cfd32f5d6a88be9fcb02370845c7796e5             1124 main/binary-amd64/Packages.xz
+SHA256:
+ 6e2acc537bc2327f42485c827e284a2638602e875206d8702524c6d2d26d2c4b             1918 main/binary-amd64/Packages
+ 828a1d93a8034ca0be54ab1759ed2261d16ca96bb9e9dce8b008c30ba2db11b7             1035 main/binary-amd64/Packages.gz
+ ed390eb5746f2ba06bb2ae5e359164868669bbf19619f893e90e107a5dd5f941             1124 main/binary-amd64/Packages.xz
+SHA512:
+ 2620f08db01296994957d7acf5908b2b4421a7048e0924793fb2a2e1c22a077adadb31e949a1416eacb4751512c3cff3440acd9f3f8a5dde2250eccede5168bc             1918 main/binary-amd64/Packages
+ 305c60efb7d057e6a7cdbf27f9a29cee5f17bf6ac85bd1b99a1895349ea8cd260e17369ce0cfa5ff35f29193a9ac3450c360f06428762e8e159ba5e41cf8acb3             1035 main/binary-amd64/Packages.gz
+ c6e01d60d0ca68e678510f528ebbae86b5383ef7fc7bb19890d1d830fce5d5dbc15aa272e557aaf08223741aaf0a6acb3a4063bc69f7cc827f023879d31dcd6e             1124 main/binary-amd64/Packages.xz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQTpuR0EG5jKHYvNpc+onajZDVnYXwUCaw4sjwAKCRConajZDVnY
+X7nSAQCf9nOGlFn4HRGy9drTNW1qgQDc4gf5KYqFadBcw+Cy2QD/e5M7AjGBw4VV
+OGhzEPzMBcmHCpuXS1t/0R2O/nADtgE=
+=swkZ
+-----END PGP SIGNATURE-----

@@ -1,0 +1,40 @@
+Package: benixos-archive-keyring
+Architecture: all
+Version: 1.0.0
+Priority: optional
+Section: misc
+Maintainer: BenixOS Packaging <noreply@benixos.com>
+Filename: pool/stable/b/benixos-archive-keyring/benixos-archive-keyring_1.0.0_all.deb
+Size: 1348
+MD5sum: b36db0e6b5fd3a44eca8bd1da92b73d9
+SHA1: 71e7565c797f76a3e024a08cccb8c8e8a78820ca
+SHA256: deffb211e4cee7ab02f83e3c1f0b2aa61c27b25c8edb3e1208a181654be48f24
+SHA512: 01cc5a542efcbdc5816865694c96acb75e7cba2de74814ccde887f953c543c8884d84d8c970661f59ba9a5eaf5e1229cc6c2ae48d20f39c2a44ce9c6c4957893
+Homepage: https://github.com/benixos/apt
+Description: BenixOS package repository signing keys
+ The public signing keys of the BenixOS package repository, and the apt
+ sources entries that use them. Each suite trusts only its own key file.
+ There is no beta suite yet.
+
+Package: benixos-node
+Architecture: all
+Version: 0.2.0-1
+Priority: optional
+Section: admin
+Maintainer: BenixOS Packaging <noreply@benixos.com>
+Installed-Size: 56
+Depends: docker.io (>= 28) | docker-ce (>= 5:28), docker-compose-v2 (>= 2.24) | docker-compose-plugin (>= 2.24), ca-certificates
+Filename: pool/stable/b/benixos-node/benixos-node_0.2.0-1_all.deb
+Size: 12992
+MD5sum: 5cc7b6006a865c6f2ebd8da3f650d4b3
+SHA1: 65e8a6ab46eb71bfedf5052123090354b247fc2c
+SHA256: 3aacadaa550955ed311d2924ec516deabde60bc65f661aa4878769f282daa677
+SHA512: e88729dd9ba319579adcd5d5db65f2520cc93e372b1806ca48944c97155ccc8ac3e6dc13a1a71bb7df63e380c542a9ce49cec4272e2179104fef8f509d625005
+Homepage: https://book.benixos.com
+Description: BenixOS node: Venue registry and executor
+ Installs the BenixOS one-node bundle: the Venue registry (venued) and the
+ executor (venue-node) as containers, started by a systemd unit that ships
+ disabled. The default policy allows nothing. The executor holds the Docker
+ socket, which is root-equivalent, so nothing starts until the owner runs
+ benixos-node-setup and enables the service.
+
