@@ -59,10 +59,25 @@ def parse_packages(text):
 
 
 def clearsigned_body(text):
-    m = re.search(r"-----BEGIN PGP SIGNED MESSAGE-----\n(?:[A-Za-z]+: .*\n)*\n(.*?)\n-----BEGIN PGP SIGNATURE-----", text, re.S)
-    if not m:
+    lines = text.split("\n")
+    try:
+        start = lines.index("-----BEGIN PGP SIGNED MESSAGE-----") + 1
+    except ValueError:
         return None
-    return "\n".join(line[2:] if line.startswith("- ") else line for line in m.group(1).split("\n"))
+    i = start
+    while i < len(lines) and lines[i] != "":
+        name, sep, _ = lines[i].partition(": ")
+        if not sep or not name.isascii() or not name.isalpha():
+            return None
+        i += 1
+    if i >= len(lines):
+        return None
+    body_start = i + 1
+    try:
+        sig = lines.index("-----BEGIN PGP SIGNATURE-----", body_start)
+    except ValueError:
+        return None
+    return "\n".join(line[2:] if line.startswith("- ") else line for line in lines[body_start:sig])
 
 
 def main():
